@@ -204,6 +204,29 @@
 
       footer { text-align: center; margin-top: 34px; color: var(--ink-soft); font-weight: 700; font-size: .95rem; line-height: 1.9; }
 
+
+      /* ---------- النتائج المباشرة ---------- */
+      .live-results {
+        margin-top: 30px; background: var(--surface); border: 2px solid var(--line);
+        border-radius: 24px; padding: 22px 22px 18px; box-shadow: var(--shadow);
+      }
+      .live-head { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; }
+      .live-head h2 { margin: 0; font-size: clamp(1.25rem, 4vw, 1.7rem); font-weight: 900; }
+      .live-dot { width: 13px; height: 13px; border-radius: 50%; background: #e0455a; animation: liveblink 1.2s ease-in-out infinite; }
+      @keyframes liveblink { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+      .live-row { margin-bottom: 16px; }
+      .live-row:last-of-type { margin-bottom: 6px; }
+      .live-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 800; margin-bottom: 7px; }
+      .live-meta .who { font-size: 1.05rem; }
+      .live-meta .nums { font-size: 1rem; color: var(--ink-soft); white-space: nowrap; }
+      .live-meta .nums b { color: var(--ink); font-size: 1.25rem; }
+      .live-bar { height: 26px; border-radius: 999px; background: var(--bg-2); overflow: hidden; }
+      .live-fill { height: 100%; width: 0%; border-radius: 999px; transition: width .8s cubic-bezier(.22, 1, .36, 1); }
+      .live-fill.pro { background: linear-gradient(90deg, #0e9f6e, #34d399); }
+      .live-fill.con { background: linear-gradient(90deg, #e0455a, #fb7185); }
+      .live-total { text-align: center; margin: 12px 0 0; font-weight: 800; color: var(--ink-soft); }
+      .live-total b { color: var(--ink); }
+
       @media (max-width: 560px) {
         .arena { gap: 8px; }
         .vs { width: 46px; height: 46px; font-size: 1rem; border-width: 2px; }
@@ -274,6 +297,30 @@
           </button>
         </div>
         <p class="thanks" data-thanks></p>
+      </section>
+
+
+      <!-- النتائج المباشرة -->
+      <section class="live-results" aria-labelledby="livetitle">
+        <div class="live-head">
+          <span class="live-dot" aria-hidden="true"></span>
+          <h2 id="livetitle">النتائج مباشرة</h2>
+        </div>
+        <div class="live-row">
+          <div class="live-meta">
+            <span class="who">عمر السعدي</span>
+            <span class="nums"><b id="countPro">0</b> صوتًا · <span id="pctPro">0%</span></span>
+          </div>
+          <div class="live-bar"><div class="live-fill pro" id="barPro"></div></div>
+        </div>
+        <div class="live-row">
+          <div class="live-meta">
+            <span class="who">عبد الملك الغابشي</span>
+            <span class="nums"><b id="countCon">0</b> صوتًا · <span id="pctCon">0%</span></span>
+          </div>
+          <div class="live-bar"><div class="live-fill con" id="barCon"></div></div>
+        </div>
+        <p class="live-total">مجموع الأصوات حتى الآن: <b id="countTotal">0</b></p>
       </section>
 
       <div class="finale" id="finale">
@@ -353,6 +400,8 @@
               form.submit();
             } catch (e) {}
           }, 60);
+          setTimeout(fetchResults, 2500);
+          setTimeout(fetchResults, 6000);
         }
 
         document.querySelectorAll(".card").forEach(function (card) {
@@ -365,6 +414,40 @@
             if (c.getAttribute("data-name") === votedName) markVoted(c, false);
           });
         }
+
+
+        // النتائج المباشرة من جدول الردود المرتبط بالنموذج
+        var SHEET_GVIZ = "https://docs.google.com/spreadsheets/d/1tVswCxpOqQ6-4GrRxKgdCyshExDvfm3heBTYs8q7kIs/gviz/tq?tqx=out:json&gid=558395961";
+        function renderResults(pro, con) {
+          var total = pro + con;
+          var pctPro = total ? Math.round(pro * 100 / total) : 0;
+          var pctCon = total ? 100 - pctPro : 0;
+          document.getElementById("countPro").textContent = pro;
+          document.getElementById("countCon").textContent = con;
+          document.getElementById("pctPro").textContent = pctPro + "%";
+          document.getElementById("pctCon").textContent = pctCon + "%";
+          document.getElementById("barPro").style.width = pctPro + "%";
+          document.getElementById("barCon").style.width = pctCon + "%";
+          document.getElementById("countTotal").textContent = total;
+        }
+        function fetchResults() {
+          fetch(SHEET_GVIZ + "&_=" + Date.now(), { cache: "no-store" })
+            .then(function (r) { return r.text(); })
+            .then(function (t) {
+              var json = JSON.parse(t.substring(t.indexOf("{"), t.lastIndexOf("}") + 1));
+              var rows = (json.table && json.table.rows) || [];
+              var pro = 0, con = 0;
+              rows.forEach(function (row) {
+                var v = row && row.c && row.c[1] && row.c[1].v ? String(row.c[1].v) : "";
+                if (v.indexOf("عمر السعدي") !== -1) pro++;
+                else if (v.indexOf("عبد الملك الغابشي") !== -1) con++;
+              });
+              renderResults(pro, con);
+            })
+            .catch(function () { /* تبقى آخر نتائج معروضة */ });
+        }
+        fetchResults();
+        setInterval(fetchResults, 5000);
 
         // رمز QR يشير إلى رابط هذه الصفحة نفسها
         var pageUrl = window.location.href;
