@@ -398,12 +398,6 @@
               body.append(entry, value);
               fetch(FORM_URL, { method: "POST", mode: "no-cors", body: body });
             } catch (e) {}
-            try {
-              field.setAttribute("name", entry);
-              field.value = value;
-              form.setAttribute("action", FORM_URL);
-              form.submit();
-            } catch (e) {}
           }, 60);
           setTimeout(fetchResults, 2500);
           setTimeout(fetchResults, 6000);
