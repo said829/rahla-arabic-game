@@ -390,7 +390,7 @@ function next(){
 }
 function prev(){
   const shown=steps(slides[cur]).filter(st=>st.classList.contains('shown'));
-  if(shown.length){shown[shown.length-1].classList.remove('shown');return;}
+  
   if(cur>0)show(cur-1,true,-1);
 }
 document.getElementById('deck').addEventListener('click',e=>{return;
