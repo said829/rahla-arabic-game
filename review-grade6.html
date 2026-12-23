@@ -366,7 +366,7 @@ function show(i,all,dir){
     s.classList.remove('enter-next','enter-prev');
     if(k===cur&&dir)s.classList.add(dir>0?'enter-next':'enter-prev');});
   steps(slides[cur]).forEach((st,k)=>{st.style.animationDelay=all?(k*0.13)+'s':'0s';
-    st.classList.toggle('shown',!!all);});
+    st.classList.add('shown');});
   const counter=document.getElementById('counter');
   counter.textContent=(cur+1)+' / '+slides.length;
   counter.classList.remove('pop');void counter.offsetWidth;counter.classList.add('pop');
@@ -382,7 +382,7 @@ function next(){
 }
 function prev(){
   const shown=steps(slides[cur]).filter(st=>st.classList.contains('shown'));
-  if(shown.length){shown[shown.length-1].classList.remove('shown');return;}
+  
   if(cur>0)show(cur-1,true,-1);
 }
 document.getElementById('deck').addEventListener('click',e=>{
